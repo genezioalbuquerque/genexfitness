@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Meu Treino" />
+  <title>Meu Treino — App Mobile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Safe area para iPhones com Face ID / Dynamic Island */
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      padding-bottom: calc(1rem + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .safe-bottom-bar {
+      padding-bottom: calc(0.85rem + var(--safe-bottom));
+    }
+
+    /* Esconde barra de rolagem horizontal mantendo rolagem suave */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Transição suave para barras de progresso */
+    .smooth-bar {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Animação suave de entrada dos cartões */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideUp 0.25s ease-out both;
+    }
+
+    /* Pulso suave quando o descanso termina */
+    @keyframes finishPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+    .timer-finished-pulse {
+      animation: finishPulse 0.9s ease-in-out infinite;
+    }
+
+    /* Remove setas nativas em inputs numéricos mantendo teclado decimal no iOS */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-200/85 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex justify-center selection:bg-emerald-500 selection:text-white transition-colors duration-300">
+  <!-- Contêiner principal estilo app nativo iOS -->
+  <div class="w-full max-w-md sm:my-6 sm:rounded-[2.4rem] bg-[#f4f7f7] dark:bg-slate-900 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.22)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col min-h-screen sm:min-h-[860px] border border-slate-200/90 dark:border-slate-800 relative transition-colors duration-300">
+
+    <!-- Cabeçalho superior petróleo & verde-esmeralda -->
+    <header class="bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 dark:from-slate-950 dark:via-teal-950 dark:to-emerald-950 text-white px-5 pt-6 pb-5 rounded-b-[2rem] shadow-lg relative overflow-hidden">
+      <!-- Brilhos decorativos sutis -->
+      <div class="pointer-events-none absolute -top-14 -right-14 w-44 h-44 rounded-full bg-emerald-400/15 blur-2xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 -left-10 w-40 h-40 rounded-full bg-teal-300/10 blur-2xl"></div>
+
+      <!-- Linha 1: Título + Ações rápidas (Timer manual, Tema Claro/Escuro) -->
+      <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/10 text-emerald-200 px-2.5 py-0.5 rounded-full border border-white/10">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Ficha de Treino
+          </span>
+          <h1 class="text-xl font-extrabold tracking-tight mt-1 text-white">Meu Treino</h1>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Botão abrir/iniciar Timer de Descanso -->
+          <button
+            id="open-rest-timer-btn"
+            type="button"
+            title="Abrir timer de descanso"
+            aria-label="Abrir timer de descanso"
+            class="inline-flex items-center gap-1.5 bg-white/12 hover:bg-white/20 active:scale-95 text-emerald-100 text-xs font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer border border-white/15"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="header-rest-badge">Descanso</span>
+          </button>
+
+          <!-- Botão de alternância de tema claro/escuro -->
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            title="Alternar tema claro/escuro"
+            aria-label="Alternar tema claro ou escuro"
+            class="inline-flex items-center justify-center bg-white/12 hover:bg-white/20 active:scale-95 text-white p-2.5 rounded-xl transition cursor-pointer border border-white/15"
+          >
+            <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Linha 2: Cronômetro de Duração Total da Sessão (estilo Strong/Hevy) -->
+      <div class="bg-black/25 rounded-2xl px-3.5 py-2.5 mb-3 border border-white/10 flex items-center justify-between gap-2 relative z-10">
+        <div class="flex items-center gap-2.5">
+          <div id="session-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-400"></div>
+          <div>
+            <p class="text-[10px] uppercase tracking-wider font-semibold text-teal-200/80">Tempo de Treino</p>
+            <p id="session-clock-display" class="font-mono text-base font-extrabold tracking-tight text-white">00:00</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            id="session-toggle-btn"
+            type="button"
+            class="inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-xl transition cursor-pointer shadow-xs"
+          >
+            <span id="session-toggle-label">Iniciar treino</span>
+          </button>
+          <button
+            id="session-reset-btn"
+            type="button"
+            title="Zerar cronômetro da sessão"
+            aria-label="Zerar cronômetro da sessão"
+            class="hidden inline-flex items-center justify-center bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition cursor-pointer border border-white/10"
+          >
+            Zerar
+          </button>
+        </div>
+      </div>
+
+      <!-- Linha 3: Barra de progresso das séries do dia -->
+      <div class="bg-black/20 rounded-2xl p-3 backdrop-blur-md border border-white/10 relative z-10">
+        <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+          <span id="progress-label" class="text-teal-50">Progresso do dia</span>
+          <span id="progress-stats" class="bg-emerald-400/20 text-emerald-100 border border-emerald-300/25 font-bold px-2.5 py-0.5 rounded-lg text-[11px]">0 / 0 (0%)</span>
+        </div>
+        <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full smooth-bar" style="width: 0%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navegação por dias da semana (Segunda a Sábado) -->
+    <nav aria-label="Dias da semana" class="px-3.5 pt-3 pb-2.5 bg-[#f4f7f7]/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-20 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+      <div id="day-tabs" class="grid grid-cols-6 gap-1.5">
+        <!-- Abas geradas via JavaScript -->
+      </div>
+    </nav>
+
+    <!-- Conteúdo principal rolável -->
+    <main id="app-content" class="flex-1 px-4 py-4 space-y-3.5 overflow-y-auto pb-36">
+      <!-- Conteúdo dinâmico do dia selecionado -->
+    </main>
+
+    <!-- Barra Flutuante do Timer de Descanso -->
+    <aside
+      id="rest-timer-drawer"
+      aria-label="Timer de descanso"
+      class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 px-3 pointer-events-none transition-all duration-300 translate-y-full opacity-0"
+    >
+      <div id="rest-timer-card" class="pointer-events-auto bg-slate-900/95 dark:bg-slate-800/95 text-white rounded-t-3xl sm:rounded-3xl sm:mb-3 p-4 shadow-[0_-10px_40px_rgba(0,0,0,0.35)] border border-slate-700/80 backdrop-blur-xl safe-bottom-bar">
+        <!-- Barra de progresso linear do descanso -->
+        <div class="w-full h-1.5 bg-slate-700/80 rounded-full overflow-hidden mb-3">
+          <div id="rest-progress-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 100%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <!-- Tempo restante + status -->
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="rest-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="rest-status-text" class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Descanso ativo</span>
+            </div>
+            <div id="rest-countdown-display" class="font-mono text-3xl font-black tracking-tight text-white mt-0.5">
+              01:00
+            </div>
+          </div>
+
+          <!-- Botões -15s, +15s e Pular/Fechar -->
+          <div class="flex items-center gap-1.5">
+            <button
+              id="rest-minus-btn"
+              type="button"
+              class="bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold text-xs px-3 py-2.5 rounded-xl border border-slate-600/70 transition cursor-pointer"
+            >
+              -15s
+            </button>
+            <button
+              id="rest-plus-btn"
+              type="button"
+              class="bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold text-xs px-3 py-2.5 rounded-xl border border-slate-600/70 transition cursor-pointer"
+            >
+              +15s
+            </button>
+            <button
+              id="rest-skip-btn"
+              type="button"
+              class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow-xs"
+            >
+              Pular
+            </button>
+          </div>
+        </div>
+
+        <!-- Presets rápidos de tempo padrão (45s, 60s, 90s, 120s) -->
+        <div class="flex items-center justify-between gap-1.5 mt-3 pt-2.5 border-t border-slate-700/70">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Tempo padrão:</span>
+          <div id="rest-presets" class="flex items-center gap-1.5">
+            <button type="button" data-preset="45" class="rest-preset-btn text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer">45s</button>
+            <button type="button" data-preset="60" class="rest-preset-btn text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer">60s</button>
+            <button type="button" data-preset="90" class="rest-preset-btn text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer">90s</button>
+            <button type="button" data-preset="120" class="rest-preset-btn text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer">120s</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Modal discreto para editar manualmente o Último Peso -->
+    <div id="edit-last-weight-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-800 w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-700">
+        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Editar último peso</h3>
+        <p id="modal-exercise-name" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2"></p>
+
+        <div class="mt-4">
+          <label for="modal-weight-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Carga anterior (kg)
+          </label>
+          <div class="relative">
+            <input
+              id="modal-weight-input"
+              type="text"
+              inputmode="decimal"
+              placeholder="Ex: 20 ou 12,5"
+              class="w-full bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-base px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">kg</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 mt-5">
+          <button
+            id="modal-cancel-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            id="modal-save-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shadow-xs"
+          >
+            Salvar peso
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Caixa de feedback discreta (Toast) -->
+    <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 max-w-xs w-[90%]">
+      <div class="bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 border border-slate-700/80">
+        <span id="toast-message"></span>
+        <button id="toast-undo-btn" type="button" class="hidden pointer-events-auto text-emerald-300 hover:text-emerald-200 font-bold uppercase tracking-wide text-[11px] shrink-0 cursor-pointer">
+          Desfazer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DADOS COMPLETOS DA FICHA DE TREINO
+     * Com 3 séries nos exercícios que originalmente tinham 2 séries,
+     * mantendo as exceções clínicas e todos os alertas exatos.
+     */
+    const WORKOUT_PLAN = [
+      {
+        id: 'segunda',
+        shortLabel: 'Seg',
+        fullName: 'Segunda-feira',
+        sessionTitle: 'Pernas A',
+        focus: 'Ênfase em quadríceps',
+        isPilates: false,
+        alerts: [
+          {
+            tone: 'info',
+            title: 'Orientação do dia',
+            text: 'Objetivo: recuperar força dos membros inferiores, sem necessidade de grandes cargas ou manobras de esforço.'
+          }
+        ],
+        items: [
+          { id: 'seg-1', name: 'Cadeira extensora', sets: 3, reps: '12-15' },
+          { id: 'seg-2', name: 'Leg press', sets: 3, reps: '12-15' },
+          { id: 'seg-3', name: 'Agachamento com peso corporal ou halter leve', sets: 3, reps: '10-12' },
+          { id: 'seg-4', name: 'Mesa flexora', sets: 3, reps: '12-15' },
+          { id: 'seg-5', name: 'Panturrilha em pé', sets: 3, reps: '12-15' }
+        ]
+      },
+      {
+        id: 'terca',
+        shortLabel: 'Ter',
+        fullName: 'Terça-feira',
+        sessionTitle: 'Superiores A',
+        focus: 'Ênfase em costas e controle escapular',
+        isPilates: false,
+        alerts: [
+          {
+            tone: 'warning',
+            title: 'Execução e estímulo inicial',
+            text: 'Atenção especial à execução das remadas: não puxar os ombros excessivamente para trás nem elevar os ombros em direção às orelhas. O primeiro estímulo de peito será apenas uma exposição de baixa intensidade, não um treino pesado.'
+          }
+        ],
+        items: [
+          { id: 'ter-1', name: 'Remada sentada', sets: 3, reps: '12-15' },
+          { id: 'ter-2', name: 'Puxada frontal', sets: 3, reps: '12-15' },
+          { id: 'ter-3', name: 'Rotação externa com elástico', sets: 3, reps: '12-15' },
+          { id: 'ter-4', name: 'Rosca direta', sets: 3, reps: '12-15' },
+          {
+            id: 'ter-5',
+            name: 'Chest press leve, se autorizado',
+            sets: 2,
+            reps: '12-15',
+            customMeta: '1-2 séries opcionais • 12-15 reps',
+            extraNote: 'Exposição de baixa intensidade (se autorizado)'
+          }
+        ]
+      },
+      {
+        id: 'quarta',
+        shortLabel: 'Qua',
+        fullName: 'Quarta-feira',
+        sessionTitle: 'Pernas B',
+        focus: 'Ênfase em posteriores e glúteos',
+        isPilates: false,
+        alerts: [
+          {
+            tone: 'info',
+            title: 'Orientação do dia',
+            text: 'A escolha entre elevação pélvica, leg press e outros exercícios dependerá da sua tolerância e da orientação presencial.'
+          }
+        ],
+        items: [
+          { id: 'qua-1', name: 'Mesa flexora', sets: 3, reps: '12-15' },
+          { id: 'qua-2', name: 'Cadeira abdutora', sets: 3, reps: '12-15' },
+          { id: 'qua-3', name: 'Elevação pélvica', sets: 3, reps: '12-15' },
+          { id: 'qua-4', name: 'Leg press com posicionamento confortável', sets: 3, reps: '12-15' },
+          { id: 'qua-5', name: 'Panturrilha sentada', sets: 3, reps: '12-15' }
+        ]
+      },
+      {
+        id: 'quinta',
+        shortLabel: 'Qui',
+        fullName: 'Quinta-feira',
+        sessionTitle: 'Pilates, 19h',
+        focus: 'Reabilitação complementar',
+        isPilates: true,
+        alerts: [
+          {
+            tone: 'critical',
+            title: 'Alerta importante para a sessão',
+            text: 'Informar à instrutora sobre a cirurgia, a intercorrência infecciosa e a tensão entre as escápulas.'
+          }
+        ],
+        items: [
+          { id: 'qui-1', name: 'Mobilidade torácica', sets: 1, reps: 'Objetivo 1' },
+          { id: 'qui-2', name: 'Controle da cintura escapular', sets: 1, reps: 'Objetivo 2' },
+          { id: 'qui-3', name: 'Resistência dos estabilizadores das escápulas', sets: 1, reps: 'Objetivo 3' },
+          { id: 'qui-4', name: 'Mobilidade cervical', sets: 1, reps: 'Objetivo 4' },
+          { id: 'qui-5', name: 'Controle respiratório e coordenação toracoabdominal', sets: 1, reps: 'Objetivo 5' },
+          { id: 'qui-6', name: 'Consciência postural', sets: 1, reps: 'Objetivo 6' }
+        ]
+      },
+      {
+        id: 'sexta',
+        shortLabel: 'Sex',
+        fullName: 'Sexta-feira',
+        sessionTitle: 'Peitoral específico',
+        focus: 'Treino prioritário',
+        isPilates: false,
+        alerts: [
+          {
+            tone: 'critical',
+            title: 'Alerta de segurança obrigatório',
+            text: 'Atenção: estes são exercícios candidatos, não uma autorização para começar os três. O cirurgião ou fisioterapeuta precisa validar os movimentos de pressão, a amplitude e a resistência. A profissional da academia deve selecionar inicialmente as opções mais estáveis e confortáveis. Se ainda não houver autorização específica, não fazer o treino resistido de peito até esclarecer.'
+          },
+          {
+            tone: 'warning',
+            title: 'Orientação do dia',
+            text: 'Prioridade estética: porção clavicular do peitoral, sem esquecer o desenvolvimento geral.'
+          }
+        ],
+        items: [
+          { id: 'sex-1', name: 'Supino inclinado', sets: 3, reps: '12-15', extraNote: 'Exercício candidato (sujeito à validação)' },
+          { id: 'sex-2', name: 'Supino horizontal', sets: 3, reps: '12-15', extraNote: 'Exercício candidato (sujeito à validação)' },
+          { id: 'sex-3', name: 'Crucifixo ou crossover', sets: 1, reps: '12-15', extraNote: '1 série • Exercício candidato (sujeito à validação)' }
+        ]
+      },
+      {
+        id: 'sabado',
+        shortLabel: 'Sáb',
+        fullName: 'Sábado',
+        sessionTitle: 'Superiores B',
+        focus: 'Equilíbrio muscular',
+        isPilates: false,
+        alerts: [
+          {
+            tone: 'info',
+            title: 'Orientação do dia',
+            text: 'Não colocar outro treino direto de peito nesse dia, preservando a recuperação após a sessão específica de sexta-feira.'
+          }
+        ],
+        items: [
+          { id: 'sab-1', name: 'Remada com apoio no peito, se disponível', sets: 3, reps: '12-15' },
+          { id: 'sab-2', name: 'Puxada frontal ou outra remada', sets: 3, reps: '12-15' },
+          { id: 'sab-3', name: 'Elevação lateral leve', sets: 3, reps: '12-15' },
+          { id: 'sab-4', name: 'Rosca alternada', sets: 3, reps: '12-15' },
+          { id: 'sab-5', name: 'Tríceps na polia', sets: 3, reps: '12-15' }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'meu_treino_mobile_hevy_v3';
+
+    /**
+     * Detecta o dia da semana atual. Se for domingo (0), abre Segunda-feira
+     * e sinaliza para exibir um aviso discreto de dia de descanso.
+     */
+    function getInitialDayInfo() {
+      const jsDay = new Date().getDay();
+      const map = {
+        0: 'segunda',
+        1: 'segunda',
+        2: 'terca',
+        3: 'quarta',
+        4: 'quinta',
+        5: 'sexta',
+        6: 'sabado'
+      };
+      return {
+        dayId: map[jsDay] || 'segunda',
+        isSunday: jsDay === 0
+      };
+    }
+
+    const INITIAL_DAY_INFO = getInitialDayInfo();
+
+    /**
+     * Carrega estado salvo do localStorage com proteção contra erros.
+     */
+    function loadState() {
+      const defaultState = {
+        selectedDay: INITIAL_DAY_INFO.dayId,
+        completedSets: {},
+        currentWeights: {}, // { [itemId]: "20" }
+        lastWeights: {},    // { [itemId]: "17.5" }
+        darkMode: false,
+        defaultRestSeconds: 60,
+        sessionTimer: {
+          accumulatedMs: 0,
+          runningSince: null // timestamp ms ou null
+        }
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState;
+        const parsed = JSON.parse(raw);
+        return {
+          selectedDay: parsed.selectedDay || INITIAL_DAY_INFO.dayId,
+          completedSets: parsed.completedSets && typeof parsed.completedSets === 'object' ? parsed.completedSets : {},
+          currentWeights: parsed.currentWeights && typeof parsed.currentWeights === 'object' ? parsed.currentWeights : {},
+          lastWeights: parsed.lastWeights && typeof parsed.lastWeights === 'object' ? parsed.lastWeights : {},
+          darkMode: Boolean(parsed.darkMode),
+          defaultRestSeconds: Number(parsed.defaultRestSeconds) || 60,
+          sessionTimer: {
+            accumulatedMs: Number(parsed.sessionTimer?.accumulatedMs) || 0,
+            runningSince: parsed.sessionTimer?.runningSince ? Number(parsed.sessionTimer.runningSince) : null
+          }
+        };
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+        return defaultState;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+      }
+    }
+
+    let state = loadState();
+    let lastUndoBackup = null;
+    let toastTimeout = null;
+    let editingWeightItemId = null;
+
+    /* ==========================================================================
+       WEB AUDIO API — Alerta sonoro suave offline ao terminar o descanso
+       ========================================================================== */
+    let audioCtx = null;
+
+    function unlockAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        // Silencia caso o navegador bloqueie áudio
+      }
+    }
+
+    function playRestDoneChime() {
+      try {
+        unlockAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const notes = [587.33, 880]; // Ré5 -> Lá5 (acorde limpo e agradável)
+
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+
+          gain.gain.setValueAtTime(0.001, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 0.45);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.48);
+        });
+      } catch (e) {
+        console.warn('Áudio não reproduzido:', e);
+      }
+    }
+
+    /* ==========================================================================
+       CRONÔMETRO DE DURAÇÃO TOTAL DO TREINO (SESSION STOPWATCH)
+       ========================================================================== */
+    let sessionInterval = null;
+
+    function formatSessionDuration(totalMs) {
+      const totalSeconds = Math.max(0, Math.floor(totalMs / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      const mm = String(minutes).padStart(2, '0');
+      const ss = String(seconds).padStart(2, '0');
+      if (hours > 0) {
+        return `${String(hours).padStart(2, '0')}:${mm}:${ss}`;
+      }
+      return `${mm}:${ss}`;
+    }
+
+    function getSessionElapsedMs() {
+      const { accumulatedMs, runningSince } = state.sessionTimer;
+      if (runningSince) {
+        return accumulatedMs + (Date.now() - runningSince);
+      }
+      return accumulatedMs;
+    }
+
+    function updateSessionClockUI() {
+      const display = document.getElementById('session-clock-display');
+      const toggleLabel = document.getElementById('session-toggle-label');
+      const toggleBtn = document.getElementById('session-toggle-btn');
+      const resetBtn = document.getElementById('session-reset-btn');
+      const indicator = document.getElementById('session-indicator');
+
+      const elapsed = getSessionElapsedMs();
+      const isRunning = Boolean(state.sessionTimer.runningSince);
+
+      display.textContent = formatSessionDuration(elapsed);
+
+      if (isRunning) {
+        toggleLabel.textContent = 'Pausar';
+        toggleBtn.className = 'inline-flex items-center gap-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-xl transition cursor-pointer shadow-xs';
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+      } else {
+        toggleLabel.textContent = elapsed > 0 ? 'Continuar' : 'Iniciar treino';
+        toggleBtn.className = 'inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-xl transition cursor-pointer shadow-xs';
+        indicator.className = elapsed > 0 ? 'w-2.5 h-2.5 rounded-full bg-amber-400' : 'w-2.5 h-2.5 rounded-full bg-slate-400';
+      }
+
+      if (elapsed > 0 || isRunning) {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+    }
+
+    function toggleSessionTimer() {
+      unlockAudioContext();
+      if (state.sessionTimer.runningSince) {
+        // Pausar
+        state.sessionTimer.accumulatedMs += Date.now() - state.sessionTimer.runningSince;
+        state.sessionTimer.runningSince = null;
+      } else {
+        // Iniciar / Retomar
+        state.sessionTimer.runningSince = Date.now();
+      }
+      saveState();
+      updateSessionClockUI();
+    }
+
+    function resetSessionTimer() {
+      state.sessionTimer.accumulatedMs = 0;
+      state.sessionTimer.runningSince = null;
+      saveState();
+      updateSessionClockUI();
+    }
+
+    /* ==========================================================================
+       TIMER DE DESCANSO AUTOMÁTICO + BARRA FLUTUANTE
+       ========================================================================== */
+    let restState = {
+      visible: false,
+      running: false,
+      finished: false,
+      totalSeconds: state.defaultRestSeconds,
+      remainingSeconds: state.defaultRestSeconds,
+      endTimestamp: null,
+      intervalId: null
+    };
+
+    function formatRestSeconds(sec) {
+      const clamped = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(clamped / 60);
+      const s = clamped % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderRestDrawer() {
+      const drawer = document.getElementById('rest-timer-drawer');
+      const card = document.getElementById('rest-timer-card');
+      const countdownEl = document.getElementById('rest-countdown-display');
+      const progressBar = document.getElementById('rest-progress-bar');
+      const statusText = document.getElementById('rest-status-text');
+      const statusDot = document.getElementById('rest-status-dot');
+      const skipBtn = document.getElementById('rest-skip-btn');
+      const headerBadge = document.getElementById('header-rest-badge');
+
+      // Atualiza badge do cabeçalho
+      if (restState.running) {
+        headerBadge.textContent = formatRestSeconds(restState.remainingSeconds);
+      } else {
+        headerBadge.textContent = `${state.defaultRestSeconds}s`;
+      }
+
+      // Atualiza estilo dos botões de preset
+      document.querySelectorAll('.rest-preset-btn').forEach((btn) => {
+        const val = Number(btn.getAttribute('data-preset'));
+        const isDefault = val === state.defaultRestSeconds;
+        btn.className = `rest-preset-btn text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+          isDefault
+            ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+            : 'bg-slate-800 dark:bg-slate-700/80 text-slate-300 border-slate-600/70 hover:border-emerald-400'
+        }`;
+      });
+
+      if (!restState.visible) {
+        drawer.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none');
+        drawer.classList.remove('translate-y-0', 'opacity-100');
+        card.classList.remove('timer-finished-pulse');
+        return;
+      }
+
+      drawer.classList.remove('translate-y-full', 'opacity-0', 'pointer-events-none');
+      drawer.classList.add('translate-y-0', 'opacity-100');
+
+      countdownEl.textContent = formatRestSeconds(restState.remainingSeconds);
+
+      const pct = restState.totalSeconds > 0
+        ? Math.min(100, Math.max(0, (restState.remainingSeconds / restState.totalSeconds) * 100))
+        : 0;
+      progressBar.style.width = `${pct}%`;
+
+      if (restState.finished) {
+        card.classList.add('timer-finished-pulse', 'border-emerald-400');
+        statusText.textContent = 'Descanso concluído!';
+        statusText.className = 'text-[11px] font-extrabold uppercase tracking-wider text-emerald-300';
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        progressBar.className = 'h-full bg-emerald-400 rounded-full transition-all duration-300';
+        skipBtn.textContent = 'Fechar';
+      } else {
+        card.classList.remove('timer-finished-pulse', 'border-emerald-400');
+        statusText.textContent = 'Descanso ativo';
+        statusText.className = 'text-[11px] font-bold uppercase tracking-wider text-teal-300';
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        progressBar.className = 'h-full bg-gradient-to-r from-teal-400 to-emerald-400 rounded-full transition-all duration-300';
+        skipBtn.textContent = 'Pular';
+      }
+    }
+
+    function startRestTimer(seconds = state.defaultRestSeconds) {
+      unlockAudioContext();
+      if (restState.intervalId) {
+        clearInterval(restState.intervalId);
+      }
+
+      const duration = Math.max(5, Number(seconds) || 60);
+      restState.visible = true;
+      restState.running = true;
+      restState.finished = false;
+      restState.totalSeconds = duration;
+      restState.remainingSeconds = duration;
+      restState.endTimestamp = Date.now() + duration * 1000;
+
+      renderRestDrawer();
+
+      restState.intervalId = setInterval(() => {
+        const leftMs = restState.endTimestamp - Date.now();
+        if (leftMs <= 0) {
+          clearInterval(restState.intervalId);
+          restState.intervalId = null;
+          restState.running = false;
+          restState.finished = true;
+          restState.remainingSeconds = 0;
+          playRestDoneChime();
+          renderRestDrawer();
+        } else {
+          restState.remainingSeconds = Math.ceil(leftMs / 1000);
+          renderRestDrawer();
+        }
+      }, 250);
+    }
+
+    function adjustRestTimer(deltaSeconds) {
+      unlockAudioContext();
+      if (!restState.visible) return;
+
+      if (restState.finished) {
+        // Se já terminou e clicou em +15s, reinicia com 15s
+        if (deltaSeconds > 0) {
+          startRestTimer(deltaSeconds);
+        }
+        return;
+      }
+
+      const newRemaining = Math.max(5, restState.remainingSeconds + deltaSeconds);
+      restState.remainingSeconds = newRemaining;
+      if (newRemaining > restState.totalSeconds) {
+        restState.totalSeconds = newRemaining;
+      }
+      restState.endTimestamp = Date.now() + newRemaining * 1000;
+      renderRestDrawer();
+    }
+
+    function closeRestTimer() {
+      if (restState.intervalId) {
+        clearInterval(restState.intervalId);
+        restState.intervalId = null;
+      }
+      restState.visible = false;
+      restState.running = false;
+      restState.finished = false;
+      renderRestDrawer();
+    }
+
+    /* ==========================================================================
+       CONTROLE DE SÉRIES, CARGAS E HISTÓRICO DE ÚLTIMO PESO
+       ========================================================================== */
+
+    /**
+     * Normaliza texto numérico (aceita vírgula ou ponto, remove espaços).
+     */
+    function normalizeWeightString(raw) {
+      if (raw === null || raw === undefined) return '';
+      const cleaned = String(raw).trim().replace(',', '.');
+      if (!cleaned) return '';
+      const num = parseFloat(cleaned);
+      if (isNaN(num) || num < 0) return '';
+      // Formata com vírgula brasileira limpa (ex: 12.5 -> "12,5", 20.0 -> "20")
+      return Number.isInteger(num) ? String(num) : String(num).replace('.', ',');
+    }
+
+    function parseWeightNumber(weightStr) {
+      if (!weightStr) return null;
+      const num = parseFloat(String(weightStr).replace(',', '.'));
+      return isNaN(num) ? null : num;
+    }
+
+    function getItemChecks(item) {
+      const saved = state.completedSets[item.id];
+      if (Array.isArray(saved) && saved.length === item.sets) {
+        return saved.map(Boolean);
+      }
+      return Array(item.sets).fill(false);
+    }
+
+    function getDayProgress(day) {
+      let totalChecks = 0;
+      let doneChecks = 0;
+      let completedItems = 0;
+
+      day.items.forEach((item) => {
+        const checks = getItemChecks(item);
+        totalChecks += checks.length;
+        const doneCount = checks.filter(Boolean).length;
+        doneChecks += doneCount;
+        if (doneCount === checks.length && checks.length > 0) {
+          completedItems += 1;
+        }
+      });
+
+      const pct = totalChecks > 0 ? Math.round((doneChecks / totalChecks) * 100) : 0;
+      return {
+        doneChecks,
+        totalChecks,
+        completedItems,
+        totalItems: day.items.length,
+        pct
+      };
+    }
+
+    /**
+     * Marca ou desmarca uma série específica.
+     * Ao marcar em dias de musculação (não Pilates), dispara o timer de descanso
+     * e inicia o cronômetro da sessão caso ainda esteja parado.
+     */
+    function toggleSet(day, item, setIndex) {
+      unlockAudioContext();
+      const current = getItemChecks(item);
+      const willBeChecked = !current[setIndex];
+      current[setIndex] = willBeChecked;
+      state.completedSets[item.id] = current;
+
+      if (willBeChecked) {
+        // Inicia automaticamente o cronômetro do treino se ainda não foi iniciado
+        if (!state.sessionTimer.runningSince && state.sessionTimer.accumulatedMs === 0) {
+          state.sessionTimer.runningSince = Date.now();
+          updateSessionClockUI();
+        }
+
+        // Dispara o timer de descanso automático nos dias de musculação
+        if (!day.isPilates) {
+          startRestTimer(state.defaultRestSeconds);
+        }
+      }
+
+      saveState();
+      render();
+    }
+
+    /**
+     * Conclui o treino do dia selecionado:
+     * 1. Salva todas as cargas preenchidas hoje como o novo "Último peso" no histórico.
+     * 2. Limpa os campos de carga atual e desmarca as séries para o próximo treino.
+     * 3. Permite desfazer pelo toast caso tenha clicado por engano.
+     */
+    function finishDayWorkout() {
+      const day = WORKOUT_PLAN.find((d) => d.id === state.selectedDay);
+      if (!day) return;
+
+      const backup = {
+        dayId: day.id,
+        completedSets: {},
+        currentWeights: {},
+        lastWeights: {}
+      };
+
+      let updatedWeightsCount = 0;
+      let hadAnyAction = false;
+
+      day.items.forEach((item) => {
+        backup.completedSets[item.id] = [...getItemChecks(item)];
+        backup.currentWeights[item.id] = state.currentWeights[item.id] || '';
+        backup.lastWeights[item.id] = state.lastWeights[item.id] || '';
+
+        if (backup.completedSets[item.id].some(Boolean)) {
+          hadAnyAction = true;
+        }
+
+        const formattedWeight = normalizeWeightString(state.currentWeights[item.id]);
+        if (formattedWeight) {
+          state.lastWeights[item.id] = formattedWeight;
+          updatedWeightsCount += 1;
+          hadAnyAction = true;
+        }
+
+        // Limpa carga atual e desmarca séries para preparar o próximo treino
+        delete state.currentWeights[item.id];
+        delete state.completedSets[item.id];
+      });
+
+      if (!hadAnyAction) {
+        showToast('Nenhuma série ou carga registrada hoje ainda.', false);
+        return;
+      }
+
+      // Pausa o cronômetro da sessão ao concluir o treino
+      if (state.sessionTimer.runningSince) {
+        state.sessionTimer.accumulatedMs += Date.now() - state.sessionTimer.runningSince;
+        state.sessionTimer.runningSince = null;
+      }
+
+      closeRestTimer();
+      lastUndoBackup = backup;
+      saveState();
+      render();
+
+      const msg = updatedWeightsCount > 0
+        ? `Treino concluído! ${updatedWeightsCount} ${updatedWeightsCount === 1 ? 'carga salva' : 'cargas salvas'} no histórico.`
+        : `Séries de ${day.shortLabel} reiniciadas para o próximo treino.`;
+      showToast(msg, true);
+    }
+
+    /* ==========================================================================
+       MODAL DE EDIÇÃO MANUAL DO ÚLTIMO PESO
+       ========================================================================== */
+    function openEditLastWeightModal(item) {
+      editingWeightItemId = item.id;
+      const modal = document.getElementById('edit-last-weight-modal');
+      const nameEl = document.getElementById('modal-exercise-name');
+      const inputEl = document.getElementById('modal-weight-input');
+
+      nameEl.textContent = item.name;
+      inputEl.value = state.lastWeights[item.id] || '';
+      modal.classList.remove('hidden');
+
+      setTimeout(() => {
+        inputEl.focus();
+        inputEl.select();
+      }, 50);
+    }
+
+    function closeEditLastWeightModal() {
+      editingWeightItemId = null;
+      document.getElementById('edit-last-weight-modal').classList.add('hidden');
+    }
+
+    function saveEditedLastWeight() {
+      if (!editingWeightItemId) return;
+      const inputEl = document.getElementById('modal-weight-input');
+      const normalized = normalizeWeightString(inputEl.value);
+
+      if (normalized) {
+        state.lastWeights[editingWeightItemId] = normalized;
+        showToast(`Último peso atualizado para ${normalized} kg.`, false);
+      } else {
+        delete state.lastWeights[editingWeightItemId];
+        showToast('Histórico de peso removido.', false);
+      }
+
+      saveState();
+      closeEditLastWeightModal();
+      render();
+    }
+
+    /* ==========================================================================
+       FEEDBACK VISUAL (TOAST) & TEMA
+       ========================================================================== */
+    function showToast(message, allowUndo = false) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      const undoBtn = document.getElementById('toast-undo-btn');
+
+      msgEl.textContent = message;
+      undoBtn.classList.toggle('hidden', !allowUndo);
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+
+      banner.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      toastTimeout = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+        lastUndoBackup = null;
+      }, 4800);
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const sunIcon = document.getElementById('icon-sun');
+      const moonIcon = document.getElementById('icon-moon');
+
+      if (state.darkMode) {
+        root.classList.add('dark');
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+      } else {
+        root.classList.remove('dark');
+        sunIcon.classList.add('hidden');
+        moonIcon.classList.remove('hidden');
+      }
+    }
+
+    function getAlertClasses(tone) {
+      switch (tone) {
+        case 'critical':
+          return {
+            box: 'bg-rose-50/95 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-950 dark:text-rose-100',
+            badge: 'bg-rose-600 text-white',
+            label: 'Segurança'
+          };
+        case 'warning':
+          return {
+            box: 'bg-amber-50/95 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100',
+            badge: 'bg-amber-500 text-slate-950',
+            label: 'Atenção'
+          };
+        case 'info':
+        default:
+          return {
+            box: 'bg-teal-50/95 dark:bg-teal-950/40 border-teal-200/90 dark:border-teal-800/70 text-teal-950 dark:text-teal-100',
+            badge: 'bg-teal-700 text-white',
+            label: 'Orientação'
+          };
+      }
+    }
+
+    /* ==========================================================================
+       RENDERIZAÇÃO DA INTERFACE
+       ========================================================================== */
+    function renderTabs() {
+      const tabsContainer = document.getElementById('day-tabs');
+      tabsContainer.innerHTML = '';
+
+      WORKOUT_PLAN.forEach((day) => {
+        const isSelected = day.id === state.selectedDay;
+        const prog = getDayProgress(day);
+        const isComplete = prog.totalChecks > 0 && prog.doneChecks === prog.totalChecks;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(isSelected));
+        btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-center transition-all duration-200 cursor-pointer border ${
+          isSelected
+            ? 'bg-emerald-600 dark:bg-emerald-600 text-white border-emerald-600 dark:border-emerald-500 shadow-md shadow-emerald-900/20 scale-[1.03]'
+            : 'bg-white dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-400 dark:hover:border-emerald-600'
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-1">
+            <span class="text-xs font-extrabold tracking-tight">${day.shortLabel}</span>
+            ${
+              isComplete
+                ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>`
+                : prog.doneChecks > 0
+                ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-amber-500'}"></span>`
+                : ''
+            }
+          </div>
+          <span class="text-[9px] font-medium leading-tight mt-0.5 line-clamp-1 ${isSelected ? 'text-emerald-50' : 'text-slate-500 dark:text-slate-400'}">
+            ${day.isPilates ? 'Pilates' : day.sessionTitle.split(' ')[0]}
+          </span>
+        `;
+
+        btn.addEventListener('click', () => {
+          state.selectedDay = day.id;
+          saveState();
+          render();
+        });
+
+        tabsContainer.appendChild(btn);
+      });
+    }
+
+    function renderDayContent() {
+      const day = WORKOUT_PLAN.find((d) => d.id === state.selectedDay) || WORKOUT_PLAN[0];
+      const prog = getDayProgress(day);
+
+      // Atualiza barra de progresso no cabeçalho
+      document.getElementById('progress-label').textContent = `${day.fullName} • ${prog.doneChecks}/${prog.totalChecks} ${day.isPilates ? 'itens' : 'séries'}`;
+      document.getElementById('progress-stats').textContent = `${prog.pct}%`;
+      document.getElementById('progress-bar').style.width = `${prog.pct}%`;
+
+      const content = document.getElementById('app-content');
+      content.innerHTML = '';
+
+      // Aviso discreto se hoje for domingo
+      if (INITIAL_DAY_INFO.isSunday && state.selectedDay === 'segunda') {
+        const sundayBanner = document.createElement('div');
+        sundayBanner.className = 'animate-card flex items-center gap-2.5 bg-teal-900/5 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/70 rounded-2xl px-3.5 py-2.5 text-xs text-teal-900 dark:text-teal-200';
+        sundayBanner.innerHTML = `
+          <span class="text-base">🌿</span>
+          <span><strong>Hoje é domingo (dia de descanso).</strong> Exibindo a ficha de Segunda-feira para você já se preparar.</span>
+        `;
+        content.appendChild(sundayBanner);
+      }
+
+      // 1. Cartão de resumo da sessão
+      const heroCard = document.createElement('section');
+      heroCard.className = 'animate-card bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs';
+      heroCard.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">${day.fullName}</p>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">${day.sessionTitle}</h2>
+          </div>
+          <span class="shrink-0 text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 rounded-xl border border-emerald-200/80 dark:border-emerald-800/70">
+            ${day.isPilates ? '6 objetivos' : `${day.items.length} exercícios`}
+          </span>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 font-medium">
+          <span class="font-bold text-slate-800 dark:text-slate-100">Ênfase:</span> ${day.focus}
+        </p>
+      `;
+      content.appendChild(heroCard);
+
+      // 2. Alertas e orientações do dia
+      if (day.alerts && day.alerts.length > 0) {
+        const alertsSection = document.createElement('section');
+        alertsSection.className = 'space-y-2.5 animate-card';
+
+        day.alerts.forEach((alert) => {
+          const style = getAlertClasses(alert.tone);
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3.5 border ${style.box}`;
+          card.innerHTML = `
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${style.badge}">
+                ${style.label}
+              </span>
+              <h3 class="text-xs font-bold">${alert.title}</h3>
+            </div>
+            <p class="text-xs leading-relaxed opacity-95">${alert.text}</p>
+          `;
+          alertsSection.appendChild(card);
+        });
+
+        content.appendChild(alertsSection);
+      }
+
+      // 3. Lista de exercícios (ou checklist de Pilates na Quinta-feira)
+      const listSection = document.createElement('section');
+      listSection.className = 'space-y-3';
+
+      const headingRow = document.createElement('div');
+      headingRow.className = 'flex items-center justify-between px-1 pt-0.5';
+      headingRow.innerHTML = `
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          ${day.isPilates ? 'Checklist da aula' : 'Exercícios & Cargas'}
+        </h3>
+        <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+          ${day.isPilates ? 'Marque durante/após a sessão' : 'Toque na série para iniciar descanso'}
+        </span>
+      `;
+      listSection.appendChild(headingRow);
+
+      day.items.forEach((item, idx) => {
+        const checks = getItemChecks(item);
+        const allDone = checks.every(Boolean);
+
+        // Renderização especial para Quinta-feira (Pilates — sem carga e sem timer de descanso)
+        if (day.isPilates) {
+          const checked = checks[0];
+          const pilatesCard = document.createElement('button');
+          pilatesCard.type = 'button';
+          pilatesCard.style.animationDelay = `${idx * 30}ms`;
+          pilatesCard.className = `animate-card w-full text-left rounded-2xl p-3.5 border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] ${
+            checked
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700'
+              : 'bg-white dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400'
+          }`;
+
+          pilatesCard.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                checked
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800'
+              }">
+                ${idx + 1}
+              </span>
+              <span class="text-sm font-bold leading-snug ${
+                checked ? 'line-through text-emerald-900/70 dark:text-emerald-200/60' : 'text-slate-900 dark:text-white'
+              }">
+                ${item.name}
+              </span>
+            </div>
+            <span class="w-6 h-6 rounded-xl flex items-center justify-center border shrink-0 transition-colors ${
+              checked
+                ? 'bg-emerald-600 border-emerald-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-transparent'
+            }">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          `;
+
+          pilatesCard.addEventListener('click', () => toggleSet(day, item, 0));
+          listSection.appendChild(pilatesCard);
+          return;
+        }
+
+        // Renderização padrão dos cartões de musculação (estilo Hevy / Strong)
+        const lastWeight = state.lastWeights[item.id] || '';
+        const currentWeight = state.currentWeights[item.id] || '';
+        const metaText = item.customMeta || `${item.sets} × ${item.reps} reps`;
+
+        const card = document.createElement('div');
+        card.style.animationDelay = `${Math.min(idx * 35, 210)}ms`;
+        card.className = `animate-card rounded-2xl p-4 border transition-all duration-200 ${
+          allDone
+            ? 'bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-300/90 dark:border-emerald-800/80'
+            : 'bg-white dark:bg-slate-800/90 border-slate-200/85 dark:border-slate-700/85 shadow-2xs'
+        }`;
+
+        // Botões numerados das séries (1, 2, 3...)
+        const setButtonsHtml = checks
+          .map((isChecked, sIdx) => {
+            return `
+              <button
+                type="button"
+                data-item-idx="${idx}"
+                data-set-idx="${sIdx}"
+                aria-label="Série ${sIdx + 1}"
+                aria-pressed="${String(isChecked)}"
+                class="set-circle-btn flex-1 min-w-[3.1rem] h-11 rounded-xl font-extrabold text-sm border transition-all duration-150 active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 ${
+                  isChecked
+                    ? 'bg-emerald-600 dark:bg-emerald-500 text-white border-emerald-600 dark:border-emerald-400 shadow-sm shadow-emerald-600/20'
+                    : 'bg-slate-50 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500'
+                }"
+              >
+                ${
+                  isChecked
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                      </svg>
+                      <span>${sIdx + 1}</span>`
+                    : `<span>Série ${sIdx + 1}</span>`
+                }
+              </button>
+            `;
+          })
+          .join('');
+
+        card.innerHTML = `
+          <!-- Cabeçalho do exercício -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${
+                allDone
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800'
+              }">
+                ${idx + 1}
+              </span>
+              <div class="min-w-0">
+                <h4 class="text-sm font-extrabold leading-snug ${
+                  allDone ? 'line-through text-emerald-900/70 dark:text-emerald-200/60' : 'text-slate-900 dark:text-white'
+                }">
+                  ${item.name}
+                </h4>
+                <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">${metaText}</p>
+                ${
+                  item.extraNote
+                    ? `<p class="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 rounded-lg px-2 py-0.5 mt-1 inline-block font-medium">${item.extraNote}</p>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Painel de Histórico (Último Peso) + Carga Atual (kg) -->
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+            <!-- Badge Último Peso + Atalhos -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                data-copy-last="${idx}"
+                title="${lastWeight ? 'Toque para repetir este peso hoje' : 'Toque para cadastrar último peso'}"
+                class="copy-last-btn inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition active:scale-95 cursor-pointer ${
+                  lastWeight
+                    ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60'
+                    : 'bg-slate-100 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                }"
+              >
+                <span>Último: <strong>${lastWeight ? `${lastWeight} kg` : '—'}</strong></span>
+              </button>
+
+              ${
+                lastWeight
+                  ? `<button
+                      type="button"
+                      data-progress-last="${idx}"
+                      title="Aumentar +2,5 kg sobre o último peso"
+                      class="progress-last-btn text-[11px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2 py-1.5 rounded-xl hover:bg-emerald-100 active:scale-95 transition cursor-pointer"
+                    >
+                      +2,5 kg
+                    </button>`
+                  : ''
+              }
+
+              <button
+                type="button"
+                data-edit-last="${idx}"
+                title="Editar histórico do último peso"
+                aria-label="Editar histórico do último peso"
+                class="edit-last-btn p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Campo de Carga Atual (kg) -->
+            <div class="flex items-center gap-1.5">
+              <label for="weight-input-${item.id}" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Hoje:</label>
+              <div class="relative w-24">
+                <input
+                  id="weight-input-${item.id}"
+                  data-weight-id="${item.id}"
+                  type="text"
+                  inputmode="decimal"
+                  value="${currentWeight}"
+                  placeholder="${lastWeight || '0'}"
+                  aria-label="Carga utilizada hoje em kg para ${item.name}"
+                  class="current-weight-input w-full bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white font-extrabold text-sm text-right pl-2.5 pr-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+                />
+                <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botões individuais das séries -->
+          <div class="flex items-center gap-2 mt-3">
+            ${setButtonsHtml}
+          </div>
+        `;
+
+        listSection.appendChild(card);
+      });
+
+      content.appendChild(listSection);
+
+      // 4. Botão de ação principal no rodapé da lista: "Concluir treino do dia"
+      const footerActions = document.createElement('section');
+      footerActions.className = 'pt-2 pb-4';
+      footerActions.innerHTML = `
+        <button
+          id="finish-day-btn"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-emerald-900/20 transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+          </svg>
+          <span>${day.isPilates ? 'Concluir sessão de Pilates' : 'Concluir treino e salvar cargas'}</span>
+        </button>
+        ${
+          !day.isPilates
+            ? `<p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                Ao concluir, as cargas preenchidas em <strong>Hoje</strong> ficam salvas como <strong>Último peso</strong> e as séries zeram para o próximo treino.
+              </p>`
+            : ''
+        }
+      `;
+      content.appendChild(footerActions);
+
+      /* --- Eventos dinâmicos dos cartões --- */
+
+      // 1. Marcar/desmarcar série
+      content.querySelectorAll('.set-circle-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const iIdx = Number(btn.getAttribute('data-item-idx'));
+          const sIdx = Number(btn.getAttribute('data-set-idx'));
+          const targetItem = day.items[iIdx];
+          if (targetItem) toggleSet(day, targetItem, sIdx);
+        });
+      });
+
+      // 2. Digitar carga atual (kg)
+      content.querySelectorAll('.current-weight-input').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const itemId = e.target.getAttribute('data-weight-id');
+          state.currentWeights[itemId] = e.target.value;
+          saveState();
+        });
+        input.addEventListener('blur', (e) => {
+          const itemId = e.target.getAttribute('data-weight-id');
+          const norm = normalizeWeightString(e.target.value);
+          state.currentWeights[itemId] = norm;
+          e.target.value = norm;
+          saveState();
+        });
+      });
+
+      // 3. Copiar último peso para Hoje (ou abrir modal se ainda não houver histórico)
+      content.querySelectorAll('.copy-last-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const iIdx = Number(btn.getAttribute('data-copy-last'));
+          const targetItem = day.items[iIdx];
+          if (!targetItem) return;
+
+          const last = state.lastWeights[targetItem.id];
+          if (last) {
+            state.currentWeights[targetItem.id] = last;
+            saveState();
+            render();
+            showToast(`Peso ${last} kg copiado para hoje.`, false);
+          } else {
+            openEditLastWeightModal(targetItem);
+          }
+        });
+      });
+
+      // 4. Botão rápido "+2,5 kg" sobre o último peso
+      content.querySelectorAll('.progress-last-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const iIdx = Number(btn.getAttribute('data-progress-last'));
+          const targetItem = day.items[iIdx];
+          if (!targetItem) return;
+
+          const lastNum = parseWeightNumber(state.lastWeights[targetItem.id]);
+          if (lastNum !== null) {
+            const nextVal = normalizeWeightString(lastNum + 2.5);
+            state.currentWeights[targetItem.id] = nextVal;
+            saveState();
+            render();
+            showToast(`Carga ajustada para ${nextVal} kg (+2,5 kg).`, false);
+          }
+        });
+      });
+
+      // 5. Editar manualmente o último peso
+      content.querySelectorAll('.edit-last-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const iIdx = Number(btn.getAttribute('data-edit-last'));
+          const targetItem = day.items[iIdx];
+          if (targetItem) openEditLastWeightModal(targetItem);
+        });
+      });
+
+      // 6. Concluir treino do dia
+      const finishBtn = document.getElementById('finish-day-btn');
+      if (finishBtn) {
+        finishBtn.addEventListener('click', finishDayWorkout);
+      }
+    }
+
+    function render() {
+      applyTheme();
+      updateSessionClockUI();
+      renderTabs();
+      renderDayContent();
+      renderRestDrawer();
+    }
+
+    /* ==========================================================================
+       EVENTOS GLOBAIS DA INTERFACE
+       ========================================================================== */
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById('session-toggle-btn').addEventListener('click', toggleSessionTimer);
+    document.getElementById('session-reset-btn').addEventListener('click', resetSessionTimer);
+
+    document.getElementById('open-rest-timer-btn').addEventListener('click', () => {
+      if (restState.visible && !restState.running && !restState.finished) {
+        closeRestTimer();
+      } else {
+        startRestTimer(state.defaultRestSeconds);
+      }
+    });
+
+    document.getElementById('rest-minus-btn').addEventListener('click', () => adjustRestTimer(-15));
+    document.getElementById('rest-plus-btn').addEventListener('click', () => adjustRestTimer(15));
+    document.getElementById('rest-skip-btn').addEventListener('click', closeRestTimer);
+
+    document.querySelectorAll('.rest-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const secs = Number(btn.getAttribute('data-preset'));
+        if (secs) {
+          state.defaultRestSeconds = secs;
+          saveState();
+          startRestTimer(secs);
+        }
+      });
+    });
+
+    // Modal de edição do último peso
+    document.getElementById('modal-cancel-btn').addEventListener('click', closeEditLastWeightModal);
+    document.getElementById('modal-save-btn').addEventListener('click', saveEditedLastWeight);
+    document.getElementById('modal-weight-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEditedLastWeight();
+      if (e.key === 'Escape') closeEditLastWeightModal();
+    });
+    document.getElementById('edit-last-weight-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'edit-last-weight-modal') closeEditLastWeightModal();
+    });
+
+    // Desfazer conclusão do treino
+    document.getElementById('toast-undo-btn').addEventListener('click', () => {
+      if (!lastUndoBackup) return;
+      Object.entries(lastUndoBackup.completedSets).forEach(([id, arr]) => {
+        state.completedSets[id] = arr;
+      });
+      Object.entries(lastUndoBackup.currentWeights).forEach(([id, val]) => {
+        if (val) state.currentWeights[id] = val;
+        else delete state.currentWeights[id];
+      });
+      Object.entries(lastUndoBackup.lastWeights).forEach(([id, val]) => {
+        if (val) state.lastWeights[id] = val;
+        else delete state.lastWeights[id];
+      });
+      state.selectedDay = lastUndoBackup.dayId;
+      lastUndoBackup = null;
+      saveState();
+      render();
+      showToast('Ação desfeita e dados restaurados!', false);
+    });
+
+    // Atualiza o relógio da sessão a cada segundo
+    sessionInterval = setInterval(updateSessionClockUI, 1000);
+
+    // Inicializa a interface
+    render();
+  </script>
+</body>
+</html>
